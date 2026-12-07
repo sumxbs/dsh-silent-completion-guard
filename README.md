@@ -1,0 +1,100 @@
+# dsh-silent-completion-guard
+
+A zero-dependency Cordis guard plugin for DeepSeek Harness (`@deepseek-ai/dsh`) that intercepts reasoning-only or whitespace-only terminal `stop` responses and rewrites them into `EMPTY_RESPONSE` errors so `dsh-llm-retry` automatically retries instead of settling an empty assistant turn into history.
+
+专为 DeepSeek Harness（DSH）编写的极简、零外部依赖 Cordis 守卫插件：当模型仅输出 `reasoning`（或空白文本）却以 `stop` 正常结束回合、绕过 `EMPTY_RESPONSE` 自动重试时，在 `llm/stream` 层将其改写为 `EMPTY_RESPONSE` 错误帧，避免空回合静默写入会话历史。
+
+---
+
+## Bug Summary / 问题描述
+
+In `@deepseek-ai/dsh@0.2.2-rc.5` (and still reproducible on `0.2.3-alpha.4`), `dsh-llm-deepseek` (`src/translate.ts`, checking `blocks.size === 0`) and `dsh-llm-pi-ai` (`src/stream.ts`, checking `content.length === 0`) only raise `EMPTY_RESPONSE` when zero content blocks were emitted.
+
+When a thinking model produces only a `reasoning` block (or `reasoning` plus empty/whitespace-only `text`) and stops with `end_turn`, DSH maps it to `finish: { kind: "stop" }`, writes an empty visible turn into `assistant/message`, and skips `dsh-llm-retry`. Related upstream Discussions: `#10591`, `#14334`, `#14795`, `#12673`.
+
+> **Single Responsibility / 职责边界**
+> This plugin strictly guards the `llm/stream` completion boundary. Context compaction thresholds and `reasoningEffort` settings remain independent host configuration concerns.
+
+---
+
+## Prior Art & Enhancements / 致谢与增量改进
+
+Inspired by the MIT-licensed community plugin [`@argszero/dsh-silent-completion-guard`](https://github.com/argszero/dsh-silent-completion-guard), with the following standalone additions and hardening:
+
+- **`0.2.2-rc.5` prerelease compatibility**: declares `engines.dsh: ">=0.2.1-rc.1 <0.3.0"`.
+- **Whitespace-only & empty-text edge cases**: treats `reasoning + ""`, `reasoning + whitespace`, and whitespace-only text without reasoning (`catchEmptyWithoutReasoning`) as silent completions rather than only strict `reasoning`-only stops.
+- **No replay pollution**: explicitly drops `replayState` on the rewritten error chunk so failed empty attempts never enter future prompt replay.
+- **Fail-open isolation**: unknown future block types, non-text extensible blocks (e.g., images), malformed/throwing chunks, `max-tokens`, `tool-calls`, `error`, and `aborted` all pass through untouched.
+- **Zero runtime imports of `@deepseek-ai/*`**: loads cleanly from any DSH profile without workspace package resolution issues.
+- **13 built-in unit tests**: verified with Node's native `node --test` runner, zero `npm install` needed.
+
+---
+
+## How It Works / 工作原理
+
+1. Hooks `llm/stream` with `{ prepend: true }` and forwards every chunk immediately with zero buffering.
+2. Tracks whether any deliverable content (non-whitespace `text`, `tool-call`, or non-`reasoning` extensible block) was emitted.
+3. Only if the stream stayed readable, produced no deliverable content, and terminates with `finish.reason.kind === 'stop'`, replaces the terminal chunk with:
+   ```js
+   {
+     type: 'finish',
+     reason: {
+       kind: 'error',
+       failure: { code: 'EMPTY_RESPONSE', message: '...' }
+     }
+   }
+   ```
+4. Native `dsh-agent-loop` records the failed attempt without committing an empty `assistant/message` and hands control back to `dsh-llm-retry`.
+
+---
+
+## Configuration / 配置项
+
+| Option | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Set `false` to disable the guard without removing the plugin |
+| `announce` | `true` | Emit a sanitized `ctx.logger.warn` log (provider/model/purpose only) on rewrite |
+| `catchEmptyWithoutReasoning` | `true` | Also rewrite whitespace-only / empty `stop` responses with no `reasoning` block |
+
+---
+
+## Installation / 安装挂载
+
+### Option 1: Direct `file://` Mount in `cordis.patch.yml` (Simplest)
+
+Add the following to your profile's `cordis.patch.yml` (replace `PATH_TO` with the directory where you placed this repository):
+
+```yaml
+- insert:
+    - id: silent-completion-guard
+      name: file:///PATH_TO/dsh-silent-completion-guard/lib/index.js
+```
+
+Note: `dsh-hmr` automatically reloads `cordis.patch.yml` additions/removals/config edits; if you edit `lib/index.js` directly outside `node_modules`, restart DSH or use Option 2 below.
+
+### Option 2: Profile `node_modules` Bundle Link
+
+Symlink or copy this directory to `PROFILE_DIR/node_modules/dsh-silent-completion-guard`, then mount it in `cordis.patch.yml` (or `dsh.profile.bundles` in profile `package.json`):
+
+```yaml
+- insert:
+    - id: silent-completion-guard
+      name: dsh-silent-completion-guard
+```
+
+---
+
+## Verification / 测试验收
+
+Requires Node 20+ (or Node 24) with no external packages:
+
+```bash
+node --check lib/index.js
+node --test test/guard.test.mjs
+```
+
+---
+
+## License
+
+[MIT](./LICENSE)
