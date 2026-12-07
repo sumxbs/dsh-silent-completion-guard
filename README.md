@@ -1,23 +1,23 @@
 # dsh-silent-completion-guard
 
-A zero-dependency Cordis guard plugin for DeepSeek Harness (`@deepseek-ai/dsh`) that intercepts reasoning-only or whitespace-only terminal `stop` responses and rewrites them into `EMPTY_RESPONSE` errors so `dsh-llm-retry` automatically retries instead of settling an empty assistant turn into history.
+English | [简体中文](./README.zh-CN.md)
 
-专为 DeepSeek Harness（DSH）编写的极简、零外部依赖 Cordis 守卫插件：当模型仅输出 `reasoning`（或空白文本）却以 `stop` 正常结束回合、绕过 `EMPTY_RESPONSE` 自动重试时，在 `llm/stream` 层将其改写为 `EMPTY_RESPONSE` 错误帧，避免空回合静默写入会话历史。
+A zero-dependency Cordis guard plugin for DeepSeek Harness (`@deepseek-ai/dsh`) that intercepts reasoning-only or whitespace-only terminal `stop` responses and rewrites them into `EMPTY_RESPONSE` errors so `dsh-llm-retry` automatically retries instead of settling an empty assistant turn into history.
 
 ---
 
-## Bug Summary / 问题描述
+## Bug Summary
 
 In `@deepseek-ai/dsh@0.2.2-rc.5` (and still reproducible on `0.2.3-alpha.4`), `dsh-llm-deepseek` (`src/translate.ts`, checking `blocks.size === 0`) and `dsh-llm-pi-ai` (`src/stream.ts`, checking `content.length === 0`) only raise `EMPTY_RESPONSE` when zero content blocks were emitted.
 
 When a thinking model produces only a `reasoning` block (or `reasoning` plus empty/whitespace-only `text`) and stops with `end_turn`, DSH maps it to `finish: { kind: "stop" }`, writes an empty visible turn into `assistant/message`, and skips `dsh-llm-retry`. Related upstream Discussions: `#10591`, `#14334`, `#14795`, `#12673`.
 
-> **Single Responsibility / 职责边界**
+> **Single Responsibility**
 > This plugin strictly guards the `llm/stream` completion boundary. Context compaction thresholds and `reasoningEffort` settings remain independent host configuration concerns.
 
 ---
 
-## Prior Art & Enhancements / 致谢与增量改进
+## Prior Art & Enhancements
 
 Inspired by the MIT-licensed community plugin [`@argszero/dsh-silent-completion-guard`](https://github.com/argszero/dsh-silent-completion-guard), with the following standalone additions and hardening:
 
@@ -30,7 +30,7 @@ Inspired by the MIT-licensed community plugin [`@argszero/dsh-silent-completion-
 
 ---
 
-## How It Works / 工作原理
+## How It Works
 
 1. Hooks `llm/stream` with `{ prepend: true }` and forwards every chunk immediately with zero buffering.
 2. Tracks whether any deliverable content (non-whitespace `text`, `tool-call`, or non-`reasoning` extensible block) was emitted.
@@ -48,7 +48,7 @@ Inspired by the MIT-licensed community plugin [`@argszero/dsh-silent-completion-
 
 ---
 
-## Configuration / 配置项
+## Configuration
 
 | Option | Default | Description |
 |---|---|---|
@@ -58,7 +58,7 @@ Inspired by the MIT-licensed community plugin [`@argszero/dsh-silent-completion-
 
 ---
 
-## Installation / 安装挂载
+## Installation
 
 ### Option 1: Direct `file://` Mount in `cordis.patch.yml` (Simplest)
 
@@ -84,7 +84,7 @@ Symlink or copy this directory to `PROFILE_DIR/node_modules/dsh-silent-completio
 
 ---
 
-## Verification / 测试验收
+## Verification
 
 Requires Node 20+ (or Node 24) with no external packages:
 
