@@ -99,7 +99,6 @@ node --test test/guard.test.mjs
 
 - **AI-authored**: The code, tests, and documentation in this repository were drafted with an AI coding agent and have **not** undergone an independent line-by-line human code review.
 - **Verification scope**: Verified with Node's native test runner (`node --test`, 13/13 unit tests passing) against the `@deepseek-ai/dsh@0.2.2-rc.5` / `0.2.3-alpha.4` stream contract, with zero external dependencies and fail-open handling on unknown chunks. Please review `lib/index.js` (~230 lines) yourself before deploying to production.
-```
 
 ---
 ## License
