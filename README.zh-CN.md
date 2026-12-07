@@ -99,7 +99,6 @@ node --test test/guard.test.mjs
 
 - **AI 参与说明**：本仓库的代码、测试与文档由 AI 编程助手协助编写，**尚未经过独立的人工逐行代码审查**。
 - **已验证边界**：已对照 `@deepseek-ai/dsh@0.2.2-rc.5` / `0.2.3-alpha.4` 的流式契约通过全部 13 项 `node --test` 单元测试，零外部依赖且对未知 chunk 默认 fail-open。`lib/index.js` 全文约 230 行，建议在生产环境挂载前自行通读确认。
-```
 
 ---
 
