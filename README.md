@@ -8,7 +8,7 @@ A zero-dependency Cordis guard plugin for DeepSeek Harness (`@deepseek-ai/dsh`) 
 
 ## Bug Summary
 
-In `@deepseek-ai/dsh@0.2.2-rc.5` (and still reproducible on `0.2.3-alpha.4`), `dsh-llm-deepseek` (`src/translate.ts`, checking `blocks.size === 0`) and `dsh-llm-pi-ai` (`src/stream.ts`, checking `content.length === 0`) only raise `EMPTY_RESPONSE` when zero content blocks were emitted.
+In `@deepseek-ai/dsh@0.2.2-rc.5` (and still reproducible on `0.2.3-alpha.4` through `0.3.0-rc.2`), `dsh-llm-deepseek` (`src/translate.ts`, checking `blocks.size === 0`) and `dsh-llm-pi-ai` (`src/stream.ts`, checking `content.length === 0`) only raise `EMPTY_RESPONSE` when zero content blocks were emitted.
 
 When a thinking model produces only a `reasoning` block (or `reasoning` plus empty/whitespace-only `text`) and stops with `end_turn`, DSH maps it to `finish: { kind: "stop" }`, writes an empty visible turn into `assistant/message`, and skips `dsh-llm-retry`. Related upstream Discussions: `#10591`, `#14334`, `#14795`, `#12673`.
 
@@ -21,7 +21,7 @@ When a thinking model produces only a `reasoning` block (or `reasoning` plus emp
 
 Inspired by the MIT-licensed community plugin [`@argszero/dsh-silent-completion-guard`](https://github.com/argszero/dsh-silent-completion-guard), with the following standalone additions and hardening:
 
-- **`0.2.2-rc.5` prerelease compatibility**: declares `engines.dsh: ">=0.2.1-rc.1 <0.3.0"`.
+- **`0.2.x` & `0.3.x` compatibility (incl. prereleases)**: declares `engines.dsh: ">=0.2.1-rc.1 <0.4.0"`, verified against `@deepseek-ai/dsh-app-boot@0.3.0-rc.2` compatibility preflight for `0.2.2-rc.5`, `0.3.0-rc.2`, `0.3.0`, and `0.3.1`.
 - **Whitespace-only & empty-text edge cases**: treats `reasoning + ""`, `reasoning + whitespace`, and whitespace-only text without reasoning (`catchEmptyWithoutReasoning`) as silent completions rather than only strict `reasoning`-only stops.
 - **No replay pollution**: explicitly drops `replayState` on the rewritten error chunk so failed empty attempts never enter future prompt replay.
 - **Fail-open isolation**: unknown future block types, non-text extensible blocks (e.g., images), malformed/throwing chunks, `max-tokens`, `tool-calls`, `error`, and `aborted` all pass through untouched.
@@ -98,9 +98,10 @@ node --test test/guard.test.mjs
 ## Disclosure / AI Assistance
 
 - **AI-authored**: The code, tests, and documentation in this repository were drafted with an AI coding agent and have **not** undergone an independent line-by-line human code review.
-- **Verification scope**: Verified with Node's native test runner (`node --test`, 13/13 unit tests passing) against the `@deepseek-ai/dsh@0.2.2-rc.5` / `0.2.3-alpha.4` stream contract, with zero external dependencies and fail-open handling on unknown chunks. Please review `lib/index.js` (~230 lines) yourself before deploying to production.
+- **Verification scope**: Verified with Node's native test runner (`node --test`, 13/13 unit tests passing), end-to-end stream checks against `@deepseek-ai/dsh-llm-deepseek@0.3.0-rc.2` and `@deepseek-ai/dsh-llm@0.3.0-rc.2`, and `@deepseek-ai/dsh-app-boot@0.3.0-rc.2` compatibility preflight, with zero external dependencies and fail-open handling on unknown chunks. Please review `lib/index.js` (~230 lines) yourself before deploying to production.
 
 ---
+
 ## License
 
 [MIT](./LICENSE)
