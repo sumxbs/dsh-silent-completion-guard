@@ -8,7 +8,7 @@
 
 ## 问题描述
 
-在 `@deepseek-ai/dsh@0.2.2-rc.5`（以及上游最新 `0.2.3-alpha.4`）中，`dsh-llm-deepseek`（`src/translate.ts`，检查 `blocks.size === 0`）与 `dsh-llm-pi-ai`（`src/stream.ts`，检查 `content.length === 0`）仅在内容块数量完全为 0 时才抛出 `EMPTY_RESPONSE`。
+在 `@deepseek-ai/dsh@0.2.2-rc.5`（以及从 `0.2.3-alpha.4` 至 `0.3.0-rc.2` 的后续版本）中，`dsh-llm-deepseek`（`src/translate.ts`，检查 `blocks.size === 0`）与 `dsh-llm-pi-ai`（`src/stream.ts`，检查 `content.length === 0`）仅在内容块数量完全为 0 时才抛出 `EMPTY_RESPONSE`。
 
 当思考模型仅输出 `reasoning` 块（或 `reasoning` 加上空字符串 / 纯空白 `text`）后直接返回 `end_turn` 时，DSH 会按 `finish: { kind: "stop" }` 放行，把无可见内容的回合写入 `assistant/message` 并跳过 `dsh-llm-retry`。相关上游讨论参见 Discussions `#10591`、`#14334`、`#14795`、`#12673`。
 
@@ -21,7 +21,7 @@
 
 设计思路参考社区 MIT 开源插件 [`@argszero/dsh-silent-completion-guard`](https://github.com/argszero/dsh-silent-completion-guard)，并做了以下独立实现与增强：
 
-- **兼容 `0.2.2-rc.5` prerelease**：声明 `engines.dsh: ">=0.2.1-rc.1 <0.3.0"`，通过宿主兼容性预检。
+- **兼容 `0.2.x` 与 `0.3.x`（含 prerelease）**：声明 `engines.dsh: ">=0.2.1-rc.1 <0.4.0"`，已通过 `@deepseek-ai/dsh-app-boot@0.3.0-rc.2` 对 `0.2.2-rc.5`、`0.3.0-rc.2`、`0.3.0` 与 `0.3.1` 的兼容性预检。
 - **覆盖空白文本边界**：除纯 `reasoning` 空停外，也覆盖 `reasoning + ""`、`reasoning + 纯空白` 以及无 `reasoning` 的纯空白 `stop`（可通过 `catchEmptyWithoutReasoning` 开关控制）。
 - **防止污染历史回放**：改写后的 `EMPTY_RESPONSE` 帧显式丢弃 `replayState`，避免失败尝试进入后续 prompt 回放。
 - **Fail-open 隔离**：对未来新增 chunk 类型、非文本扩展块（如图片）、畸形/抛错 chunk，以及 `max-tokens`、`tool-calls`、`error`、`aborted` 均原样透传，绝不误伤正常流。
@@ -98,7 +98,7 @@ node --test test/guard.test.mjs
 ## 透明声明（AI 辅助编写）
 
 - **AI 参与说明**：本仓库的代码、测试与文档由 AI 编程助手协助编写，**尚未经过独立的人工逐行代码审查**。
-- **已验证边界**：已对照 `@deepseek-ai/dsh@0.2.2-rc.5` / `0.2.3-alpha.4` 的流式契约通过全部 13 项 `node --test` 单元测试，零外部依赖且对未知 chunk 默认 fail-open。`lib/index.js` 全文约 230 行，建议在生产环境挂载前自行通读确认。
+- **已验证边界**：已对照 `@deepseek-ai/dsh@0.2.2-rc.5` 至 `0.3.0-rc.2` 的流式契约通过全部 13 项 `node --test` 单元测试、完成与 `dsh-llm-deepseek@0.3.0-rc.2` / `dsh-llm@0.3.0-rc.2` 的端到端联跑及 `dsh-app-boot@0.3.0-rc.2` 兼容性预检，零外部依赖且对未知 chunk 默认 fail-open。`lib/index.js` 全文约 230 行，建议在生产环境挂载前自行通读确认。
 
 ---
 
