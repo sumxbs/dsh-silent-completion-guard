@@ -1,6 +1,6 @@
 {
   "name": "dsh-silent-completion-guard",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Rewrite a reasoning-only or empty-text model stop into EMPTY_RESPONSE so dsh-llm-retry can retry instead of ending silently.",
   "type": "module",
   "main": "./lib/index.js",
@@ -25,7 +25,7 @@
   ],
   "license": "MIT",
   "engines": {
-    "dsh": ">=0.2.1-rc.1 <0.4.0"
+    "dsh": ">=0.2.1-rc.1 <0.5.0-0"
   },
   "dsh": {
     "bundle": {
